@@ -25,21 +25,45 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'university_id' => 'S'.fake()->unique()->numerify('#######'),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => 'student',
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * An instructor account.
      */
-    public function unverified(): static
+    public function instructor(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'university_id' => 'I'.fake()->unique()->numerify('#####'),
+            'role' => 'instructor',
+        ]);
+    }
+
+    /**
+     * An admin account.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'university_id' => 'A'.fake()->unique()->numerify('####'),
+            'role' => 'admin',
+        ]);
+    }
+
+    /**
+     * A deactivated account that can't log in.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
         ]);
     }
 }
