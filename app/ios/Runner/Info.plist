@@ -6,8 +6,16 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>UniCheck uses the camera to scan the attendance QR code and to take photos of excuse documents.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>UniCheck uses your location to check that students are in the lecture room, and to let instructors set where their class meets.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>UniCheck lets you choose a photo of your excuse document, like a medical report.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>UniCheck connects to the attendance server on your local network during development.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Unicheck</string>
+	<string>UniCheck</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
