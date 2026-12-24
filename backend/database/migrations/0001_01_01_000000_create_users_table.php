@@ -13,10 +13,17 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            // Student or staff number; this is what users log in with.
+            $table->string('university_id', 30)->unique();
             $table->string('name');
-            $table->string('email')->unique();
+            $table->string('email')->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role', 20)->index();
+            $table->boolean('is_active')->default(true);
+            // True for imported accounts: their first password is their university ID,
+            // so the app asks them to choose a new one when they log in.
+            $table->boolean('must_change_password')->default(false);
             $table->rememberToken();
             $table->timestamps();
         });
