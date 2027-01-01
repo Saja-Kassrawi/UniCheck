@@ -5,11 +5,17 @@ import '../apis/sections_api.dart';
 import '../services/api_service.dart';
 import '../models/models.dart';
 
-/// The students in a section. The instructor can add students from an Excel file.
+/// The students in a section. Instructors only see the list; admins can add students
+/// from an Excel file.
 class StudentsScreen extends StatefulWidget {
   final Section section;
+  final bool isAdmin;
 
-  const StudentsScreen({super.key, required this.section});
+  const StudentsScreen({
+    super.key,
+    required this.section,
+    required this.isAdmin,
+  });
 
   @override
   State<StudentsScreen> createState() => _StudentsScreenState();
@@ -50,7 +56,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
       type: FileType.custom,
       allowedExtensions: ['xlsx', 'xls', 'csv'],
     );
-    if (files.isEmpty) return; // the instructor cancelled
+    if (files.isEmpty) return; // the admin cancelled
 
     setState(() => importing = true);
 
@@ -122,17 +128,21 @@ class _StudentsScreenState extends State<StudentsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${widget.section.courseCode} students')),
       body: buildBody(),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: importing ? null : importFromExcel,
-        icon: importing
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.upload_file),
-        label: Text(importing ? 'Importing...' : 'Import from Excel'),
-      ),
+      floatingActionButton: widget.isAdmin ? buildImportButton() : null,
+    );
+  }
+
+  Widget buildImportButton() {
+    return FloatingActionButton.extended(
+      onPressed: importing ? null : importFromExcel,
+      icon: importing
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.upload_file),
+      label: Text(importing ? 'Importing...' : 'Import from Excel'),
     );
   }
 
@@ -156,11 +166,13 @@ class _StudentsScreenState extends State<StudentsScreen> {
           '${students.length} students',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'To add students, import an Excel or CSV file. The first row must have the headings '
-          '"University ID" and "Name", then one student per row.',
-        ),
+        if (widget.isAdmin) ...[
+          const SizedBox(height: 4),
+          const Text(
+            'To add students, import an Excel or CSV file. The first row must have the headings '
+            '"University ID" and "Name", then one student per row.',
+          ),
+        ],
         const SizedBox(height: 12),
         for (final student in students)
           ListTile(
