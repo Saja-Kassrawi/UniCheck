@@ -14,7 +14,8 @@ class AttendanceController extends Controller
      * Live attendance list.
      *
      * Every student in the section with their attendance, or `attendance: null` if they
-     * haven't checked in yet. The instructor app calls this every few seconds.
+     * haven't checked in yet. `barred` is true for students who were absent more often than the
+     * course allows; they can still check in. The instructor app calls this every few seconds.
      */
     public function index(Request $request, LectureSession $session)
     {
@@ -24,12 +25,14 @@ class AttendanceController extends Controller
 
         $records = $session->attendanceRecords()->get()->keyBy('student_id');
         $students = $session->section->students()->orderBy('university_id')->get();
+        $absences = $session->section->absencesByStudent();
 
         $list = [];
         foreach ($students as $student) {
             $list[] = [
                 'student' => $student->only(['id', 'university_id', 'name']),
                 'attendance' => $records->get($student->id),
+                'barred' => $session->section->isBarredAfter($absences[$student->id] ?? 0),
             ];
         }
 
