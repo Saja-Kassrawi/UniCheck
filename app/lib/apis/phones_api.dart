@@ -13,4 +13,9 @@ class PhonesApi {
   static Future<void> removePhone(int phoneId) async {
     await ApiService.delete('/devices/$phoneId');
   }
+
+  /// Tells the server where to send this phone's push notifications.
+  static Future<void> savePushToken(String token) async {
+    await ApiService.put('/devices/push-token', {'fcm_token': token});
+  }
 }

@@ -4,6 +4,7 @@ import '../apis/auth_api.dart';
 import '../apis/sections_api.dart';
 import '../services/api_service.dart';
 import '../services/location.dart';
+import '../services/push_notifications.dart';
 import '../models/models.dart';
 import '../widgets/card_options.dart';
 import 'change_password_screen.dart';
@@ -33,8 +34,43 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   void initState() {
     super.initState();
     loadSections();
+    askPermissions();
+  }
+
+  @override
+  void dispose() {
+    PushNotifications.stop();
+    super.dispose();
+  }
+
+  Future<void> askPermissions() async {
     // Ask for location now, so the scan screen doesn't have to wait for it later.
-    LocationHelper.askPermission();
+    // Notifications come after it, because Android shows only one popup at a time.
+    await LocationHelper.askPermission();
+    if (!mounted) return;
+
+    await PushNotifications.start(
+      onMessage: showNotification,
+      onOpened: () {
+        if (!mounted) return;
+        // An older warning may still be showing, with an old number.
+        ScaffoldMessenger.of(context).clearSnackBars();
+        loadSections();
+      },
+    );
+  }
+
+  /// An absence warning that arrived while the app is open. Stays until they tap OK.
+  void showNotification(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        duration: const Duration(days: 1),
+        action: SnackBarAction(label: 'OK', onPressed: () {}),
+      ),
+    );
+    loadSections(); // the remaining absences changed
   }
 
   Future<void> loadSections() async {
@@ -66,6 +102,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   Future<void> logout() async {
     await AuthApi.logout();
     if (!mounted) return;
+    // Absence warnings are private: don't leave one on the login screen.
+    ScaffoldMessenger.of(context).clearSnackBars();
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (context) => const LoginScreen()),

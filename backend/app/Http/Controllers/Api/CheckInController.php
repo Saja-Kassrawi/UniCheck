@@ -11,6 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class CheckInController extends Controller
 {
+    // A student this far (or more) from the class location can't check in, so they are
+    // absent when the lecture ends. Building-sized, because GPS is inaccurate indoors.
+    private const MAX_DISTANCE_METERS = 75;
+
     /**
      * Check in by scanning the QR code.
      *
@@ -56,7 +60,7 @@ class CheckInController extends Controller
             $this->reject('code', 'Check-in for this lecture is closed.');
         }
 
-        // 3. Scanning twice is fine. But don't overwrite what the instructor set by hand.
+        // 3. Scanning twice is fine.
         $existing = $session->attendanceRecords()->where('student_id', $student->id)->first();
         if ($existing && $existing->status === 'present') {
             return response()->json($existing, 200);
@@ -71,7 +75,7 @@ class CheckInController extends Controller
             $this->reject('code', 'This QR code has expired. Scan the code on the screen again.');
         }
 
-        // 5. The student must really be near the room.
+        // 5. The student must really be near the room, not from a fake location.
         if ($request->boolean('is_mocked')) {
             $this->reject('location', 'Turn off fake-location apps to check in.');
         }
@@ -80,23 +84,17 @@ class CheckInController extends Controller
         if (! $point) {
             $this->reject('location', "Your instructor hasn't set where this class is yet.");
         }
-        $distance = $this->distanceInMeters($latitude, $longitude, $point['latitude'], $point['longitude']);
-        // GPS can be off by a bit, so we forgive the phone's reported error, but at most 50 m.
-        $allowedError = min($accuracy, 50);
-        if ($distance - $allowedError > $point['radius']) {
+        if ($this->isFarFromClass($point, $latitude, $longitude)) {
             $this->reject('location', 'You need to be in the lecture room to check in.');
         }
 
-        // 6. Accept, but flag things the instructor may want to double-check.
+    
         $flags = [];
         if ($codeAge === 1) {
             $flags[] = 'token_near_expiry'; // used the previous code
         }
         if ($accuracy > 50) {
             $flags[] = 'weak_location_signal';
-        }
-        if ($this->isFarFromClass($session, $latitude, $longitude)) {
-            $flags[] = 'far_from_class';
         }
         if ($device->created_at->gt(now()->subDay()) && $student->devices()->count() > 1) {
             $flags[] = 'new_phone'; // added another phone in the last 24 hours
@@ -120,30 +118,13 @@ class CheckInController extends Controller
         return response()->json($record, 201);
     }
 
-    // True if the student is more than 50 m from the middle of the students who already
-    // checked in (only once at least 5 have).
-    private function isFarFromClass(LectureSession $session, float $latitude, float $longitude): bool
+
+    private function isFarFromClass(array $point, float $latitude, float $longitude): bool
     {
-        $others = $session->attendanceRecords()->where('source', 'scan')->whereNotNull('latitude')->get();
+        $northSouth = ($latitude - $point['latitude']) * 111000;
+        $eastWest = ($longitude - $point['longitude']) * 111000 * cos(deg2rad($point['latitude']));
 
-        if ($others->count() < 5) {
-            return false;
-        }
-
-        $distance = $this->distanceInMeters($latitude, $longitude, $others->median('latitude'), $others->median('longitude'));
-
-        return $distance > 50;
-    }
-
-    // Distance between two GPS points in meters (haversine formula).
-    private function distanceInMeters(float $lat1, float $lng1, float $lat2, float $lng2): float
-    {
-        $earthRadius = 6371000;
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLng = deg2rad($lng2 - $lng1);
-        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
-
-        return 2 * $earthRadius * asin(sqrt($a));
+        return sqrt($northSouth ** 2 + $eastWest ** 2) >= self::MAX_DISTANCE_METERS;
     }
 
     // Stops the request with a 422 and a message for the student.

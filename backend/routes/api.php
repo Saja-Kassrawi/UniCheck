@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/check-ins', [CheckInController::class, 'store'])->middleware(['role:student', 'throttle:20,1']);
     Route::get('/devices', [DeviceController::class, 'index'])->middleware('role:student');
+    Route::put('/devices/push-token', [DeviceController::class, 'updatePushToken'])->middleware('role:student');
     Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->middleware('role:student');
 
     Route::middleware('role:instructor,admin')->group(function () {
