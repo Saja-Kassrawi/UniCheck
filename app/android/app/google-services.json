@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "632397681251",
+    "project_id": "unicheck-71043",
+    "storage_bucket": "unicheck-71043.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:632397681251:android:be2a95ee46638cba9e1e56",
+        "android_client_info": {
+          "package_name": "com.unicheck.unicheck"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCz6zozziXGrhu5inU9ZuQEJGXGpgJ1_Ag"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

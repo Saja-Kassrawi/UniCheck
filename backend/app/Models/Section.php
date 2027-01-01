@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\AbsenceWarning;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,8 +19,6 @@ class Section extends Model
 
     // days: "sun_tue_thu" or "mon_wed". start_time / end_time: "HH:MM", e.g. "08:00".
 
-    // building, room_number, latitude, longitude: the section's own location, set by its
-    // instructor (null until set). Students must be near this point to check in.
     protected $casts = [
         'latitude' => 'float',
         'longitude' => 'float',
@@ -70,5 +69,25 @@ class Section extends Model
     public function hasStudent(User $user): bool
     {
         return $this->students()->where('users.id', $user->id)->exists();
+    }
+
+    // How many of this section's lectures the student was absent from (excused ones don't count).
+    public function absencesOf(User $student): int
+    {
+        return AttendanceRecord::where('student_id', $student->id)
+            ->where('status', 'absent')
+            ->whereHas('lectureSession', fn ($lecture) => $lecture->where('section_id', $this->id))
+            ->count();
+    }
+
+    // Call this right after a student is marked absent: it notifies them if they now have
+    // 1 or 0 absences left.
+    public function warnAboutAbsences(User $student): void
+    {
+        $remaining = $this->course->max_absences - $this->absencesOf($student);
+
+        if ($remaining === 1 || $remaining === 0) {
+            $student->notify(new AbsenceWarning($this->course, $remaining));
+        }
     }
 }

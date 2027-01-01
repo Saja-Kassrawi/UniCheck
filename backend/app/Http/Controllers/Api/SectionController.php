@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\AttendanceRecord;
 use App\Models\Section;
 use App\Models\User;
 use App\Services\SpreadsheetReader;
@@ -37,10 +36,7 @@ class SectionController extends Controller
 
         if ($user->role === 'student') {
             foreach ($sections as $section) {
-                $section->my_absences = AttendanceRecord::where('student_id', $user->id)
-                    ->where('status', 'absent')
-                    ->whereHas('lectureSession', fn ($lecture) => $lecture->where('section_id', $section->id))
-                    ->count();
+                $section->my_absences = $section->absencesOf($user);
             }
         }
 

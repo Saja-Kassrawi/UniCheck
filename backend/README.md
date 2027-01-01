@@ -10,6 +10,7 @@ instructors) talk to this API.
 backend/
 ├── app/
 │   ├── Models/                   ← User, Course, Section, Room, LectureSession, AttendanceRecord, Device
+│   ├── Notifications/            ← AbsenceWarning (push notification to the student)
 │   ├── Services/QrCodeService.php← makes and checks the rotating QR codes
 │   └── Http/
 │       ├── Controllers/Api/      ← API endpoints: validation, permission checks and logic are all here
@@ -200,6 +201,7 @@ All paths start with `/api`. The API docs page shows the full request and respon
 | `POST` | `/excuses/{excuse}/review` | Instructor | `status`: `approved` or `rejected` |
 | `POST` | `/check-ins` | Student | Check in with the scanned QR text and the phone's location |
 | `GET` | `/devices` | Student | My phones (`is_this_phone` marks the current one) |
+| `PUT` | `/devices/push-token` | Student | Save this phone's Firebase token (`fcm_token`), so it gets push notifications |
 | `DELETE` | `/devices/{device}` | Student | Remove a lost or sold phone (logs it out) |
 | `GET` | `/rooms` | Instructor | Rooms to choose from |
 | `GET` | `/sections/{section}/students` | Instructor | Class list |
@@ -255,13 +257,47 @@ returns **422** with a `message` to show the student as-is:
 5. The code is from the current 10-second step or the one before. A screenshot sent to a
    friend stops working within 20 seconds.
 6. The location isn't faked (`is_mocked`, from Android's `Location.isMocked`).
-7. The phone is within the room's radius (75 m by default, building-sized because indoor
-   GPS is inaccurate). Up to 50 m of the reported GPS error is forgiven.
+7. The phone is less than 75 m from the class location (`MAX_DISTANCE_METERS`, building-sized
+   because indoor GPS is inaccurate). A student who is farther away can't check in, so they
+   are marked absent when the lecture ends.
 
 A successful check-in returns **201**. Some check-ins are accepted but get `flags` for the
 instructor to review: `token_near_expiry` (used the previous code), `weak_location_signal`
-(GPS accuracy worse than 50 m), `far_from_class` (more than 50 m from the middle of the
-students who already checked in, once there are at least 5), and `new_phone` (see above).
+(GPS accuracy worse than 50 m), and `new_phone` (see above).
+
+## Absence notifications
+
+A student gets a push notification when they become absent and now have **1** absence left
+("CS330: 1 absence left") or **0** left ("CS330: absence limit reached"). This happens when the
+instructor ends a lecture or marks them absent by hand. Excused lectures don't count. The limit is
+the course's `max_absences`. Code: `Section::warnAboutAbsences()` and
+`app/Notifications/AbsenceWarning.php`.
+
+Notifications go through Firebase Cloud Messaging. To set it up on your computer:
+
+1. In the [Firebase console](https://console.firebase.google.com): **Project settings** →
+   **Service accounts** → **Generate new private key**.
+2. Save the file as `storage/app/private/firebase-key.json`. It is a secret: Git ignores it, so
+   everyone needs their own copy.
+3. Add this to `.env`:
+
+   ```
+   FIREBASE_CREDENTIALS=storage/app/private/firebase-key.json
+   ```
+
+4. Run `php artisan migrate`.
+
+Notifications are sent in the background, so keep this running in a second terminal:
+
+```bash
+php artisan queue:work
+```
+
+Without it nothing is sent; they wait in the `jobs` table until it runs. Restart it after changing
+the code. Each one is tried 3 times. If a notification doesn't arrive, look in `storage/logs/laravel.log` and run
+`php artisan queue:failed`.
+
+The key and the app's `google-services.json` must come from the **same** Firebase project.
 
 ## Tests
 

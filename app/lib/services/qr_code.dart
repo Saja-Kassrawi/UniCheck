@@ -14,6 +14,7 @@ int currentStep(DateTime time, int stepSeconds) {
 }
 
 String makeQrCode(int sessionId, String secret, int step) {
+  // sectre -> 40 random char  ahjdsh78762179421840 //dajdkj8938bruueb3
   final hash = sha256.convert(utf8.encode('$secret$step')).toString();
   return '$sessionId-$step-${hash.substring(0, 8)}';
 }

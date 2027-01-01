@@ -25,7 +25,7 @@ class AttendanceRecord extends Model
 
     public function lectureSession()
     {
-        return $this->belongsTo(LectureSession::class);
+        return $this->belongsTo(LectureSession::class); 
     }
 
     public function student()
