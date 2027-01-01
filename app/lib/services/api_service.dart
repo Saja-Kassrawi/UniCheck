@@ -33,6 +33,8 @@ class ApiService {
   /// The login token, sent with every request. Null when logged out.
   static String? token;
 
+  static const _defaultTimeout = Duration(seconds: 15);
+
   static Map<String, String> get _headers => {
     'Accept': 'application/json',
     'Content-Type': 'application/json',
@@ -67,6 +69,10 @@ class ApiService {
     );
   }
 
+  /// How long to wait for an Excel import: the server needs about a quarter of a second for
+  /// each new account.
+  static const importTimeout = Duration(minutes: 5);
+
   /// Sends a file (and some text fields) as a form upload.
   static Future<dynamic> upload(
     String path, {
@@ -74,6 +80,7 @@ class ApiService {
     required String fileField,
     required List<int> fileBytes,
     required String fileName,
+    Duration timeout = _defaultTimeout,
   }) {
     final request = http.MultipartRequest('POST', Uri.parse(baseUrl + path));
     request.headers.addAll(_headers);
@@ -85,7 +92,10 @@ class ApiService {
       http.MultipartFile.fromBytes(fileField, fileBytes, filename: fileName),
     );
 
-    return _send(request.send().then(http.Response.fromStream));
+    return _send(
+      request.send().then(http.Response.fromStream),
+      timeout: timeout,
+    );
   }
 
   /// Downloads a file (e.g. a photo) as bytes. Throws an [ApiException] with
@@ -110,10 +120,13 @@ class ApiService {
   }
 
   /// Waits for the response and returns its JSON, or throws an [ApiException].
-  static Future<dynamic> _send(Future<http.Response> request) async {
+  static Future<dynamic> _send(
+    Future<http.Response> request, {
+    Duration timeout = _defaultTimeout,
+  }) async {
     http.Response response;
     try {
-      response = await request.timeout(const Duration(seconds: 15));
+      response = await request.timeout(timeout);
     } catch (e) {
       throw ApiException(
         "Can't reach the server. Check your internet connection.",

@@ -16,7 +16,7 @@ class SectionController extends Controller
      * Instructors get the sections they teach, students the ones they're enrolled in, admins all.
      * `open_session` is set while a lecture is running. For students, `my_absences` is how many
      * lectures of the section they were absent from (excused ones don't count); the limit is
-     * `course.max_absences`.
+     * `course.max_absences`, and `barred` is true once they are past it.
      */
     public function index(Request $request)
     {
@@ -37,6 +37,7 @@ class SectionController extends Controller
         if ($user->role === 'student') {
             foreach ($sections as $section) {
                 $section->my_absences = $section->absencesOf($user);
+                $section->barred = $section->isBarredAfter($section->my_absences);
             }
         }
 
@@ -59,6 +60,8 @@ class SectionController extends Controller
 
     /**
      * Students enrolled in a section.
+     *
+     * `barred` is true for students who were absent more often than the course allows.
      */
     public function students(Request $request, Section $section)
     {
@@ -66,7 +69,14 @@ class SectionController extends Controller
             abort(403);
         }
 
-        return $section->students()->orderBy('university_id')->get(['users.id', 'university_id', 'name']);
+        $students = $section->students()->orderBy('university_id')->get(['users.id', 'university_id', 'name']);
+        $absences = $section->absencesByStudent();
+
+        foreach ($students as $student) {
+            $student->barred = $section->isBarredAfter($absences[$student->id] ?? 0);
+        }
+
+        return $students;
     }
 
     /**
@@ -82,19 +92,14 @@ class SectionController extends Controller
             'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:2048',
         ]);
 
-        $file = $request->file('file');
-        $sheet = SpreadsheetReader::read($file->getRealPath(), $file->getClientOriginalExtension());
-
-        if (! in_array('university id', $sheet['headings']) || ! in_array('name', $sheet['headings'])) {
-            abort(422, 'The first row of the file must have the headings "University ID" and "Name".');
-        }
+        $rows = SpreadsheetReader::readStudents($request->file('file'));
 
         $added = 0;
         $alreadyInClass = 0;
         $newAccounts = 0;
         $problems = [];
 
-        foreach ($sheet['rows'] as $rowNumber => $row) {
+        foreach ($rows as $rowNumber => $row) {
             $universityId = $row['university id'];
             $name = $row['name'];
 
@@ -168,17 +173,13 @@ class SectionController extends Controller
     }
 
     /**
-     * Set when this section meets (its instructor or an admin).
+     * Set when this section meets (admins only).
      *
      * `days` is "sun_tue_thu" (Sunday, Tuesday, Thursday) or "mon_wed" (Monday, Wednesday);
      * `start_time` and `end_time` are "HH:MM".
      */
     public function updateSchedule(Request $request, Section $section)
     {
-        if (! $section->canManage($request->user())) {
-            abort(403);
-        }
-
         $request->validate(self::scheduleRules(), self::scheduleMessages());
 
         $section->update($request->only(['days', 'start_time', 'end_time']));

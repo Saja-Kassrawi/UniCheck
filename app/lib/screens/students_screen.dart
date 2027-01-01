@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../apis/sections_api.dart';
 import '../services/api_service.dart';
 import '../models/models.dart';
+import '../widgets/barred_label.dart';
+import '../widgets/import_result_dialog.dart';
 
 /// The students in a section. Instructors only see the list; admins can add students
 /// from an Excel file.
@@ -79,42 +81,14 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
   void showResult(ImportResult result) {
     if (!mounted) return;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Import finished'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('${result.added} students added to the class.'),
-              if (result.alreadyInClass > 0)
-                Text('${result.alreadyInClass} were already in the class.'),
-              if (result.newAccounts > 0)
-                Text(
-                  '${result.newAccounts} new accounts were created. '
-                  'Their first password is their university ID.',
-                ),
-              if (result.problems.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  'Skipped:',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                for (final problem in result.problems) Text(problem),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+    showImportResult(context, [
+      '${result.added} students added to the class.',
+      if (result.alreadyInClass > 0)
+        '${result.alreadyInClass} were already in the class.',
+      if (result.newAccounts > 0)
+        '${result.newAccounts} new accounts were created. '
+            'Their first password is their university ID.',
+    ], result.problems);
   }
 
   void showMessage(String message) {
@@ -178,7 +152,12 @@ class _StudentsScreenState extends State<StudentsScreen> {
           ListTile(
             leading: const Icon(Icons.person_outline),
             title: Text(student.name),
-            subtitle: Text(student.universityId),
+            subtitle: student.barred
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Text(student.universityId), const BarredLabel()],
+                  )
+                : Text(student.universityId),
           ),
       ],
     );

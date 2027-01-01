@@ -1,7 +1,7 @@
 import '../models/models.dart';
 import '../services/api_service.dart';
 
-/// Sections: the list on the home screens, where and when a section meets (instructors),
+/// Sections: the list on the home screens, where a section meets (instructors),
 /// who is in it, and adding students to it (admins).
 class SectionsApi {
   /// Students get the sections they are enrolled in, instructors the ones they teach,
@@ -35,21 +35,6 @@ class SectionsApi {
     return Section.fromJson(data);
   }
 
-  /// Instructors: sets when a section meets. [days] is "sun_tue_thu" or "mon_wed";
-  /// times are "HH:MM".
-  static Future<void> setSectionSchedule(
-    int sectionId,
-    String days,
-    String startTime,
-    String endTime,
-  ) async {
-    await ApiService.put('/sections/$sectionId/schedule', {
-      'days': days,
-      'start_time': startTime,
-      'end_time': endTime,
-    });
-  }
-
   /// Instructors and admins: the students in a section.
   static Future<List<Student>> getStudents(int sectionId) async {
     final List data = await ApiService.get('/sections/$sectionId/students');
@@ -69,6 +54,7 @@ class SectionsApi {
       fileField: 'file',
       fileBytes: fileBytes,
       fileName: fileName,
+      timeout: ApiService.importTimeout,
     );
     return ImportResult.fromJson(data);
   }
