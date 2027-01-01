@@ -122,6 +122,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
+        // This also stops push notifications to this phone: its Firebase token is on the same row.
         $request->user()->currentAccessToken()->delete();
 
         return response()->noContent();

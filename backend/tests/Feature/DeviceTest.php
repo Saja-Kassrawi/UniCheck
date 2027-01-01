@@ -108,4 +108,68 @@ class DeviceTest extends TestCase
         $this->withToken($token)->deleteJson("/api/devices/{$otherPhone->id}")->assertNotFound();
         $this->assertDatabaseHas('devices', ['id' => $otherPhone->id]);
     }
+
+    public function test_push_notifications_go_to_the_phones_that_are_logged_in(): void
+    {
+        $student = User::factory()->create(['university_id' => 'S0001']);
+        $oldPhoneToken = $this->login('S0001', 'old-phone')->json('token');
+        $newPhoneToken = $this->login('S0001', 'new-phone')->json('token');
+
+        $this->withToken($oldPhoneToken)->putJson('/api/devices/push-token', ['fcm_token' => 'push-old'])->assertNoContent();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($newPhoneToken)->putJson('/api/devices/push-token', ['fcm_token' => 'push-new'])->assertNoContent();
+        $this->assertEqualsCanonicalizing(['push-old', 'push-new'], $student->routeNotificationForFcm());
+
+        // Logging out stops them on that phone only.
+        $this->postJson('/api/auth/logout')->assertNoContent();
+        $this->assertSame(['push-old'], $student->routeNotificationForFcm());
+    }
+
+    public function test_sending_the_same_push_token_again_keeps_it(): void
+    {
+        $student = User::factory()->create(['university_id' => 'S0001']);
+        $token = $this->login('S0001', 'phone-a')->json('token');
+
+        // The app sends it every time it opens.
+        foreach ([1, 2, 3] as $time) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($token)->putJson('/api/devices/push-token', ['fcm_token' => 'push'])->assertNoContent();
+            $this->assertSame(['push'], $student->routeNotificationForFcm());
+        }
+    }
+
+    public function test_removing_a_lost_phone_stops_its_push_notifications(): void
+    {
+        $student = User::factory()->create(['university_id' => 'S0001']);
+        $token = $this->login('S0001', 'lost-phone')->json('token');
+        $this->withToken($token)->putJson('/api/devices/push-token', ['fcm_token' => 'push-lost'])->assertNoContent();
+
+        $this->withToken($token)->deleteJson('/api/devices/'.$student->devices()->first()->id)->assertNoContent();
+
+        $this->assertSame([], $student->routeNotificationForFcm());
+    }
+
+    public function test_a_phone_only_gets_the_notifications_of_the_last_user_who_logged_in(): void
+    {
+        $before = User::factory()->create(['university_id' => 'S0001']);
+        $after = User::factory()->create(['university_id' => 'S0002']);
+
+        // The first student never logged out properly, e.g. they had no internet.
+        $firstToken = $this->login('S0001', 'phone-a')->json('token');
+        $this->withToken($firstToken)->putJson('/api/devices/push-token', ['fcm_token' => 'same-phone'])->assertNoContent();
+        $secondToken = $this->login('S0002', 'phone-b')->json('token');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($secondToken)->putJson('/api/devices/push-token', ['fcm_token' => 'same-phone'])->assertNoContent();
+
+        $this->assertSame([], $before->routeNotificationForFcm());
+        $this->assertSame(['same-phone'], $after->routeNotificationForFcm());
+    }
+
+    public function test_only_students_can_save_a_push_token(): void
+    {
+        User::factory()->instructor()->create(['university_id' => 'I1001']);
+        $token = $this->login('I1001', null)->json('token');
+
+        $this->withToken($token)->putJson('/api/devices/push-token', ['fcm_token' => 'push'])->assertForbidden();
+    }
 }

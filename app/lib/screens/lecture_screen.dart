@@ -124,34 +124,6 @@ class _LectureScreenState extends State<LectureScreen> {
     }
   }
 
-  // Tap a student to mark them present / absent / excused by hand.
-  Future<void> changeStatus(AttendanceEntry student) async {
-    final status = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(student.name),
-        children: [
-          for (final option in ['present', 'absent', 'excused'])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, option),
-              child: Text('Mark ${statusLabel(option).toLowerCase()}'),
-            ),
-        ],
-      ),
-    );
-    if (status == null) return;
-
-    try {
-      await AttendanceApi.markAttendance(
-        widget.sessionId,
-        student.studentId,
-        status,
-      );
-      await loadAttendance();
-    } on ApiException catch (e) {
-      showMessage(e.message);
-    }
-  }
 
   void showMessage(String message) {
     if (!mounted) return;
@@ -205,7 +177,7 @@ class _LectureScreenState extends State<LectureScreen> {
         }
 
         // Phone: QR on top, list below.
-        final qrSize = min(constraints.maxWidth - 80, 280.0);
+        final qrSize = 280.0;
         return Column(
           children: [
             buildQrPanel(qrSize),
@@ -279,7 +251,7 @@ class _LectureScreenState extends State<LectureScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           subtitle: Text(
-            '${list.absent} absent, ${list.excused} excused. Tap a student to change.',
+            '${list.absent} absent, ${list.excused} excused.',
           ),
         ),
         for (final student in list.students)
@@ -287,7 +259,6 @@ class _LectureScreenState extends State<LectureScreen> {
             leading: statusIcon(student.status),
             title: Text(student.name),
             subtitle: Text(subtitleFor(student)),
-            onTap: () => changeStatus(student),
           ),
       ],
     );
@@ -295,9 +266,6 @@ class _LectureScreenState extends State<LectureScreen> {
 
   String subtitleFor(AttendanceEntry student) {
     var text = '${student.universityId} · ${statusLabel(student.status)}';
-    if (student.flags.isNotEmpty) {
-      text += ' · Check: ${student.flags.map(flagLabel).join(', ')}';
-    }
     return text;
   }
 
@@ -324,22 +292,6 @@ class _LectureScreenState extends State<LectureScreen> {
         return 'Excused';
       default:
         return 'Not checked in yet';
-    }
-  }
-
-  // Why the server thinks a check-in is worth a second look.
-  String flagLabel(String flag) {
-    switch (flag) {
-      case 'token_near_expiry':
-        return 'used an old code';
-      case 'weak_location_signal':
-        return 'weak GPS';
-      case 'far_from_class':
-        return 'far from the class';
-      case 'new_phone':
-        return 'new phone';
-      default:
-        return flag;
     }
   }
 }

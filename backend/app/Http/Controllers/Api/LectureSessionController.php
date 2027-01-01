@@ -87,7 +87,8 @@ class LectureSessionController extends Controller
     /**
      * End a lecture.
      *
-     * Stops check-in and marks every student who didn't check in as absent.
+     * Stops check-in and marks every student who didn't check in as absent. Students who now
+     * have 1 or 0 absences left get a push notification.
      */
     public function close(Request $request, LectureSession $session)
     {
@@ -121,6 +122,10 @@ class LectureSessionController extends Controller
                         'recorded_at' => now(),
                         'note' => $excused ? 'Excuse approved' : null,
                     ]);
+
+                    if (! $excused) {
+                        $session->section->warnAboutAbsences($student);
+                    }
                 }
             }
         }

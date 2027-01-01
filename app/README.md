@@ -30,6 +30,13 @@ exam schedule) and to see their excuses' status. Instructors use it to open the 
 and to review excuses: view the photo, then approve (the student becomes excused for that
 day) or reject.
 
+**Notifications (Android):** students get a push notification when they have 1 absence left in a
+course, and when they reach the limit. If the app is open, the message shows at the bottom of the
+screen until they tap OK. The app asks for permission on the student's home screen and sends the
+phone's Firebase token to the backend every time it opens. Firebase's settings are in
+`android/app/google-services.json`. iPhones aren't set up yet: they need an Apple developer
+account, a push key in Firebase and `GoogleService-Info.plist`.
+
 **Admin:** the admin's home adds students, instructors, courses and sections (with days,
 times, building, room and an optional GPS point). Admins don't give lectures. Each section's days and time show on its card; instructors change them under
 **Options** → **Section time**.
@@ -91,6 +98,7 @@ lib/
 ├── services/
 │   ├── api_service.dart              ← backend address, login token, sending requests, ApiException
 │   ├── phone_info.dart               ← the phone's ID and name, sent when logging in and checking in
+│   ├── push_notifications.dart       ← Firebase: permission, this phone's token, incoming messages
 │   ├── qr_code.dart                  ← makes the rotating QR code (same recipe as the backend)
 │   └── location.dart                 ← location permission and the phone's position
 ├── apis/                             ← the calls to the backend, one file per feature
