@@ -56,6 +56,7 @@ class AdminHomeScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.person_add_alt),
               title: const Text('Add a student'),
+              subtitle: const Text('One student, or many from Excel'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => open(context, const AddUserScreen(role: 'student')),
             ),

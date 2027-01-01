@@ -21,6 +21,8 @@ screen (the projector) the QR and the list are side by side.
 **Accounts:** only the admin adds students to a section, from an Excel file (**All sections** →
 tap the section → **Import from Excel**, headings `University ID` and `Name`). New accounts'
 first password is their university ID; the app makes them choose a new one at first login.
+Student accounts can also be created without a section under **Add a student**: one by hand, or
+many with **Import from Excel** (same headings).
 Anyone can change their password with the lock icon on the home screen.
 
 **Excuses:** each course card has a collapsible **Options** section. Students see their
@@ -29,6 +31,11 @@ excuse (day, reason, note, and a photo from the camera or gallery, e.g. a medica
 exam schedule) and to see their excuses' status. Instructors use it to open the class list
 and to review excuses: view the photo, then approve (the student becomes excused for that
 day) or reject.
+
+**Barred students:** a student who was absent more often than the course allows is barred from
+that section. Students see a red **Barred from this section** label on the course card, and
+instructors see it next to the student in the class list and in the lecture's live list. It is
+only a label: barred students can still check in.
 
 **Notifications (Android):** students get a push notification when they have 1 absence left in a
 course, and when they reach the limit. If the app is open, the message shows at the bottom of the
@@ -40,7 +47,7 @@ account, a push key in Firebase and `GoogleService-Info.plist`.
 **Admin:** the admin's home adds students, instructors, courses and sections (with days,
 times, building, room and an optional GPS point). **All sections** lists every section; tap one
 to see its students and import more. Admins don't give lectures. Each section's days and time
-show on its card; instructors change them under **Options** → **Section time**.
+show on its card; instructors can't change them.
 
 **Section location:** instructors set where each section meets under **Options** →
 **Section location**: building, room number, and "Use my current location" while standing in
@@ -104,7 +111,7 @@ lib/
 │   └── location.dart                 ← location permission and the phone's position
 ├── apis/                             ← the calls to the backend, one file per feature
 │   ├── auth_api.dart                 ← login, stay logged in, change password, log out
-│   ├── sections_api.dart             ← my sections, section location / time, students + import
+│   ├── sections_api.dart             ← my sections, section location, students + import
 │   ├── check_in_api.dart             ← student checks in with the QR code and location
 │   ├── phones_api.dart               ← the student's phones
 │   ├── lectures_api.dart             ← start, show and end a lecture
@@ -115,9 +122,11 @@ lib/
 │   ├── models.dart                   ← exports them all: import this one file
 │   ├── user.dart / section.dart / course.dart / student.dart
 │   ├── lecture.dart / attendance_list.dart / attendance_entry.dart
-│   └── excuse.dart / phone.dart / import_result.dart
+│   └── excuse.dart / phone.dart / import_result.dart / account_import_result.dart
 ├── widgets/
+│   ├── barred_label.dart             ← "Barred from this section"
 │   ├── card_options.dart             ← the collapsible "Options" on course cards
+│   ├── import_result_dialog.dart     ← what an Excel import did, and the skipped rows
 │   └── schedule_fields.dart          ← days + start/end time pickers
 └── screens/
     ├── start_screen.dart             ← checks if the user is already logged in
@@ -131,7 +140,6 @@ lib/
     ├── excuses_screen.dart           ← list of excuses (student: mine, instructor: all)
     ├── excuse_screen.dart            ← one excuse with its photo; instructor approves or rejects
     ├── section_location_screen.dart  ← instructor sets building, room number and GPS point
-    ├── section_time_screen.dart      ← instructor sets the section's days and time
     ├── admin_home_screen.dart        ← admin: add students, instructors, courses, sections
     ├── all_sections_screen.dart      ← admin: every section, tap one to see or import its students
     ├── add_user_screen.dart / add_course_screen.dart / add_section_screen.dart

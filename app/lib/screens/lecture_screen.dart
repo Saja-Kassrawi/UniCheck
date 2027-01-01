@@ -9,6 +9,7 @@ import '../apis/lectures_api.dart';
 import '../services/api_service.dart';
 import '../models/models.dart';
 import '../services/qr_code.dart';
+import '../widgets/barred_label.dart';
 
 /// A running lecture: the rotating QR code for students to scan, and the live list
 /// of who has checked in. On a big screen (the projector) they are side by side.
@@ -258,7 +259,12 @@ class _LectureScreenState extends State<LectureScreen> {
           ListTile(
             leading: statusIcon(student.status),
             title: Text(student.name),
-            subtitle: Text(subtitleFor(student)),
+            subtitle: student.barred
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Text(subtitleFor(student)), const BarredLabel()],
+                  )
+                : Text(subtitleFor(student)),
           ),
       ],
     );

@@ -22,6 +22,23 @@ class AdminApi {
     });
   }
 
+  /// Creates student accounts from an Excel or CSV file (columns "University ID" and "Name").
+  /// Their first password is their university ID.
+  static Future<AccountImportResult> importStudents(
+    List<int> fileBytes,
+    String fileName,
+  ) async {
+    final data = await ApiService.upload(
+      '/admin/students/import',
+      fields: {},
+      fileField: 'file',
+      fileBytes: fileBytes,
+      fileName: fileName,
+      timeout: ApiService.importTimeout,
+    );
+    return AccountImportResult.fromJson(data);
+  }
+
   static Future<List<Course>> getCourses() async {
     final List data = await ApiService.get('/admin/courses');
     return data.map((json) => Course.fromJson(json)).toList();
