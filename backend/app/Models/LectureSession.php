@@ -48,11 +48,11 @@ class LectureSession extends Model
     {
         $section = $this->section;
         if ($section->latitude !== null) {
-            return ['latitude' => $section->latitude, 'longitude' => $section->longitude, 'radius' => 75];
+            return ['latitude' => $section->latitude, 'longitude' => $section->longitude];
         }
 
         if ($this->room) {
-            return ['latitude' => $this->room->latitude, 'longitude' => $this->room->longitude, 'radius' => $this->room->radius_meters];
+            return ['latitude' => $this->room->latitude, 'longitude' => $this->room->longitude];
         }
 
         return null;

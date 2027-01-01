@@ -24,7 +24,7 @@ class QrCodeService
      */
     public function currentStep(LectureSession $session): int
     {
-        return intdiv(now()->timestamp, $session->qr_step_seconds);
+        return intdiv(now()->timestamp, $session->qr_step_seconds); 
     }
 
     /**
@@ -42,7 +42,7 @@ class QrCodeService
      */
     public function sessionIdFrom(string $code): ?int
     {
-        $parts = explode('-', $code);
+        $parts = explode('-', $code); // [42, step, hash] //asjdfjije
 
         if (count($parts) !== 3 || ! ctype_digit($parts[0])) {
             return null;

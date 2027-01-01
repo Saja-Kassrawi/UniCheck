@@ -81,7 +81,7 @@ class _ScanScreenState extends State<ScanScreen> {
     // Wait until we know the location, and only send one code at a time.
     if (sending || position == null) return;
 
-    final code = capture.barcodes.first.rawValue;
+    final code = capture.barcodes.first.rawValue; // sectionid-step-hash
     if (code == null) return;
 
     setState(() => sending = true);

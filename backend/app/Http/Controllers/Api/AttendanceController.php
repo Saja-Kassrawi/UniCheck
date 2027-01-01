@@ -49,7 +49,8 @@ class AttendanceController extends Controller
     /**
      * Set one student's attendance by hand.
      *
-     * For example: present when they couldn't scan, or excused with a note.
+     * For example: present when they couldn't scan, or excused with a note. If they become
+     * absent and now have 1 or 0 absences left, they get a push notification.
      */
     public function update(Request $request, LectureSession $session, User $student)
     {
@@ -66,7 +67,12 @@ class AttendanceController extends Controller
             abort(404, 'This student is not in this section.');
         }
 
-        return AttendanceRecord::updateOrCreate(
+        $wasAbsent = $session->attendanceRecords()
+            ->where('student_id', $student->id)
+            ->where('status', 'absent')
+            ->exists();
+
+        $record = AttendanceRecord::updateOrCreate(
             ['lecture_session_id' => $session->id, 'student_id' => $student->id],
             [
                 'status' => $request->status,
@@ -75,5 +81,11 @@ class AttendanceController extends Controller
                 'note' => $request->note,
             ],
         );
+
+        if ($record->status === 'absent' && ! $wasAbsent) {
+            $session->section->warnAboutAbsences($student);
+        }
+
+        return $record;
     }
 }

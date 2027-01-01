@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class DeviceController extends Controller
 {
@@ -24,6 +25,28 @@ class DeviceController extends Controller
         }
 
         return $devices;
+    }
+
+    /**
+     * Save this phone's push notification token (students).
+     *
+     * The app sends the token it got from Firebase every time it opens. Absence warnings are
+     * sent to it until the phone is logged out or removed.
+     */
+    public function updatePushToken(Request $request)
+    {
+        $request->validate(['fcm_token' => 'required|string|max:500']);
+
+        $login = $request->user()->currentAccessToken();
+
+        // A phone only gets the notifications of the last user who logged in on it.
+        PersonalAccessToken::where('fcm_token', $request->fcm_token)
+            ->where('id', '!=', $login->id)
+            ->update(['fcm_token' => null]);
+
+        $login->forceFill(['fcm_token' => $request->fcm_token])->save();
+
+        return response()->noContent();
     }
 
     /**
