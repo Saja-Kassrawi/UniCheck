@@ -18,8 +18,8 @@ seconds; flagged check-ins say what to check, e.g. "weak GPS"). Tap a student to
 present / absent / excused, and tap **End lecture** to mark everyone else absent. On a wide
 screen (the projector) the QR and the list are side by side.
 
-**Accounts:** instructors add students to a section from an Excel file (section card →
-students icon → **Import from Excel**, headings `University ID` and `Name`). New accounts'
+**Accounts:** only the admin adds students to a section, from an Excel file (**All sections** →
+tap the section → **Import from Excel**, headings `University ID` and `Name`). New accounts'
 first password is their university ID; the app makes them choose a new one at first login.
 Anyone can change their password with the lock icon on the home screen.
 
@@ -38,8 +38,9 @@ phone's Firebase token to the backend every time it opens. Firebase's settings a
 account, a push key in Firebase and `GoogleService-Info.plist`.
 
 **Admin:** the admin's home adds students, instructors, courses and sections (with days,
-times, building, room and an optional GPS point). Admins don't give lectures. Each section's days and time show on its card; instructors change them under
-**Options** → **Section time**.
+times, building, room and an optional GPS point). **All sections** lists every section; tap one
+to see its students and import more. Admins don't give lectures. Each section's days and time
+show on its card; instructors change them under **Options** → **Section time**.
 
 **Section location:** instructors set where each section meets under **Options** →
 **Section location**: building, room number, and "Use my current location" while standing in
@@ -124,7 +125,7 @@ lib/
     ├── student_home_screen.dart      ← "My courses", Check-in open opens the scanner
     ├── scan_screen.dart              ← camera scanner + location, sends the check-in
     ├── my_phones_screen.dart         ← the student's phones, remove a lost one
-    ├── students_screen.dart          ← a section's students + Import from Excel
+    ├── students_screen.dart          ← a section's students; admin: Import from Excel
     ├── change_password_screen.dart   ← change password (required after the first login)
     ├── submit_excuse_screen.dart     ← student sends an excuse with a photo
     ├── excuses_screen.dart           ← list of excuses (student: mine, instructor: all)
@@ -132,6 +133,7 @@ lib/
     ├── section_location_screen.dart  ← instructor sets building, room number and GPS point
     ├── section_time_screen.dart      ← instructor sets the section's days and time
     ├── admin_home_screen.dart        ← admin: add students, instructors, courses, sections
+    ├── all_sections_screen.dart      ← admin: every section, tap one to see or import its students
     ├── add_user_screen.dart / add_course_screen.dart / add_section_screen.dart
     ├── instructor_home_screen.dart   ← "My sections", tap one to start a lecture
     └── lecture_screen.dart           ← QR code + live attendance list

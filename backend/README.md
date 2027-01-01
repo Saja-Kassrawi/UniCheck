@@ -103,11 +103,12 @@ one the first time they log in (`must_change_password`). Example files are in
 [`docs/import-examples`](../docs/import-examples); open them in Excel or save your own sheet
 as `.xlsx` or `.csv`. The headings in the first row matter, not the column order.
 
-**Instructors** add students to their own section in the app: section card → students icon →
-**Import from Excel**. File headings: `University ID`, `Name`. Students without an account
-get one. The app shows how many were added and which rows were skipped and why.
+Only **admins** add students to a section (instructors just see their class list). In the app:
+**All sections** → tap the section → **Import from Excel**. File headings: `University ID`,
+`Name`. Students without an account get one. The app shows how many were added and which rows
+were skipped and why.
 
-**Admins** load a whole semester from the terminal:
+To load a whole semester, use the terminal:
 
 ```bash
 php artisan import:users users.xlsx               # University ID, Name, Role (student / instructor / admin)
@@ -120,13 +121,14 @@ enrollments are skipped.
 
 ## Admin and section times
 
-The system admin (seeded account `A0001`) logs in to the app and gets an **Admin** home:
-add a student, add an instructor, add a course and add a section. A new section needs its
-building and room number; its GPS point is optional (the instructor can set it from inside the
-room later). Admins don't give lectures: only a section's own instructor can start one. A section
-has days (**Sunday, Tuesday, Thursday** or **Monday, Wednesday**) and a start and end time;
-the admin sets them when adding the section, and its instructor can change them later
-(**Options** → **Section time**). Students and instructors see them on the course cards.
+The system admin (seeded account `A0001`) logs in to the app and gets an **Admin** home: add a
+student, add an instructor, add a course, add a section, and **All sections** to import
+students into one. A new section needs its building and room number; its GPS point is optional
+(the instructor can set it from inside the room later). Admins don't give lectures: only a
+section's own instructor can start one. A section has days (**Sunday, Tuesday, Thursday** or
+**Monday, Wednesday**) and a start and end time; the admin sets them when adding the section,
+and its instructor can change them later (**Options** → **Section time**). Students and
+instructors see them on the course cards.
 
 ## Section location
 
@@ -212,7 +214,7 @@ All paths start with `/api`. The API docs page shows the full request and respon
 | `POST` | `/admin/courses` | Admin | Add a course (`code`, `name`, `max_absences`) |
 | `POST` | `/admin/sections` | Admin | Add a section (`course_id`, `number`, `semester`, `instructor_id`, `days`, `start_time`, `end_time`, `building`, `room_number`, optional `latitude`/`longitude`) |
 | `PUT` | `/sections/{section}/location` | Instructor | Set where the section meets: `building`, `room_number`, `latitude`, `longitude` (+ `accuracy_meters` when taken from GPS) |
-| `POST` | `/sections/{section}/students/import` | Instructor | Add students from an Excel/CSV `file` (headings `University ID`, `Name`) |
+| `POST` | `/sections/{section}/students/import` | Admin | Add students from an Excel/CSV `file` (headings `University ID`, `Name`) |
 | `GET` | `/sections/{section}/sessions` | Instructor | Past and current lectures with present/absent counts |
 | `POST` | `/sections/{section}/sessions` | Instructor | Start a lecture: opens check-in (15 min by default) and returns `qr_secret` |
 | `GET` | `/sessions/{session}` | Instructor | A lecture with its `qr_secret`, to show the QR again (e.g. on the lecture-room PC) |

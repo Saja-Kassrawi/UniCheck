@@ -15,7 +15,7 @@ import 'section_location_screen.dart';
 import 'section_time_screen.dart';
 import 'students_screen.dart';
 
-/// The sections an instructor teaches (admins see all sections).
+/// The sections an instructor teaches.
 class InstructorHomeScreen extends StatefulWidget {
   final User user;
 
@@ -194,12 +194,14 @@ class _InstructorHomeScreenState extends State<InstructorHomeScreen> {
                       ListTile(
                         leading: const Icon(Icons.groups_outlined),
                         title: const Text('Students'),
-                        subtitle: const Text('Class list, import from Excel'),
+                        subtitle: const Text('Class list'),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                StudentsScreen(section: section),
+                            builder: (context) => StudentsScreen(
+                              section: section,
+                              isAdmin: false,
+                            ),
                           ),
                         ),
                       ),
