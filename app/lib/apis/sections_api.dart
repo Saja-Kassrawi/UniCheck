@@ -1,10 +1,11 @@
 import '../models/models.dart';
 import '../services/api_service.dart';
 
-/// Sections: the list on the home screens, and (instructors) where and when a section
-/// meets and who is in it.
+/// Sections: the list on the home screens, where and when a section meets (instructors),
+/// who is in it, and adding students to it (admins).
 class SectionsApi {
-  /// Students get the sections they are enrolled in, instructors the ones they teach.
+  /// Students get the sections they are enrolled in, instructors the ones they teach,
+  /// admins all of them.
   static Future<List<Section>> getSections() async {
     final List data = await ApiService.get('/sections');
     return data.map((json) => Section.fromJson(json)).toList();
@@ -49,13 +50,13 @@ class SectionsApi {
     });
   }
 
-  /// Instructors: the students in a section.
+  /// Instructors and admins: the students in a section.
   static Future<List<Student>> getStudents(int sectionId) async {
     final List data = await ApiService.get('/sections/$sectionId/students');
     return data.map((json) => Student.fromJson(json)).toList();
   }
 
-  /// Instructors: uploads an Excel or CSV file of students (columns "University ID" and
+  /// Admins: uploads an Excel or CSV file of students (columns "University ID" and
   /// "Name") and adds them to the section.
   static Future<ImportResult> importStudents(
     int sectionId,

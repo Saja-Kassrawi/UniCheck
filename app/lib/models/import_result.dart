@@ -1,4 +1,4 @@
-/// What happened when an instructor imported an Excel file of students.
+/// What happened when an admin imported an Excel file of students.
 class ImportResult {
   final int added;
   final int alreadyInClass;

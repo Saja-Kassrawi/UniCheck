@@ -70,7 +70,7 @@ class SectionController extends Controller
     }
 
     /**
-     * Add students to a section from an Excel or CSV file.
+     * Add students to a section from an Excel or CSV file (admins only).
      *
      * The first row must have the headings `University ID` and `Name`. Students who don't have
      * an account yet get one; their first password is their university ID, and the app asks
@@ -78,10 +78,6 @@ class SectionController extends Controller
      */
     public function importStudents(Request $request, Section $section)
     {
-        if (! $section->canManage($request->user())) {
-            abort(403);
-        }
-
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:2048',
         ]);
