@@ -38,7 +38,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/sections/{section}/students', [SectionController::class, 'students']);
         Route::put('/sections/{section}/location', [SectionController::class, 'updateLocation']);
         Route::put('/sections/{section}/schedule', [SectionController::class, 'updateSchedule']);
-        Route::post('/sections/{section}/students/import', [SectionController::class, 'importStudents']);
         Route::get('/sections/{section}/sessions', [LectureSessionController::class, 'index']);
         Route::post('/sections/{section}/sessions', [LectureSessionController::class, 'store']);
         Route::get('/sessions/{session}', [LectureSessionController::class, 'show']);
@@ -46,6 +45,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/sessions/{session}/attendance', [AttendanceController::class, 'index']);
         Route::put('/sessions/{session}/attendance/{student}', [AttendanceController::class, 'update']);
     });
+
+    // Only the admin adds students to sections; instructors just see their class list.
+    Route::post('/sections/{section}/students/import', [SectionController::class, 'importStudents'])->middleware('role:admin');
 
     // The system admin adds people, courses and sections.
     Route::middleware('role:admin')->prefix('admin')->group(function () {
