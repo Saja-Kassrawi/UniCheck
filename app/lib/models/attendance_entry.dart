@@ -6,6 +6,7 @@ class AttendanceEntry {
   final String?
   status; // "present", "absent", "excused", or null = not checked in yet
   final List<String> flags; // e.g. ["weak_location_signal"]
+  final bool barred; // missed more lectures than the course allows
 
   AttendanceEntry({
     required this.studentId,
@@ -13,6 +14,7 @@ class AttendanceEntry {
     required this.name,
     required this.status,
     required this.flags,
+    required this.barred,
   });
 
   factory AttendanceEntry.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,7 @@ class AttendanceEntry {
       name: student['name'],
       status: attendance?['status'],
       flags: List<String>.from(attendance?['flags'] ?? []),
+      barred: json['barred'] ?? false,
     );
   }
 }

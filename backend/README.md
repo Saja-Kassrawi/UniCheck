@@ -223,7 +223,7 @@ All paths start with `/api`. The API docs page shows the full request and respon
 | `POST` | `/sections/{section}/sessions` | Instructor | Start a lecture: opens check-in (15 min by default) and returns `qr_secret` |
 | `GET` | `/sessions/{session}` | Instructor | A lecture with its `qr_secret`, to show the QR again (e.g. on the lecture-room PC) |
 | `POST` | `/sessions/{session}/close` | Instructor | End the lecture; everyone who didn't check in becomes absent |
-| `GET` | `/sessions/{session}/attendance` | Instructor | Live attendance list (poll every ~3 s) |
+| `GET` | `/sessions/{session}/attendance` | Instructor | Live attendance list (poll every ~3 s); `barred` marks students past the absence limit |
 | `PUT` | `/sessions/{session}/attendance/{student}` | Instructor | Mark one student present / absent / excused, with a note |
 | `GET` | `/up` | – | Health check for hosting |
 

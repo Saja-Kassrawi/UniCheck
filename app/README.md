@@ -34,7 +34,8 @@ day) or reject.
 
 **Barred students:** a student who was absent more often than the course allows is barred from
 that section. Students see a red **Barred from this section** label on the course card, and
-instructors see it next to the student in the class list.
+instructors see it next to the student in the class list and in the lecture's live list. It is
+only a label: barred students can still check in.
 
 **Notifications (Android):** students get a push notification when they have 1 absence left in a
 course, and when they reach the limit. If the app is open, the message shows at the bottom of the
