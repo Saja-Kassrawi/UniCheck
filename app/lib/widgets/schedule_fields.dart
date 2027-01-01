@@ -84,10 +84,3 @@ class ScheduleFields extends StatelessWidget {
 String timeText(TimeOfDay time) {
   return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 }
-
-/// "HH:MM" -> TimeOfDay, or null.
-TimeOfDay? parseTime(String? text) {
-  if (text == null || !text.contains(':')) return null;
-  final parts = text.split(':');
-  return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
-}

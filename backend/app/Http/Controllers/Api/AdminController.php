@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Section;
 use App\Models\User;
+use App\Services\SpreadsheetReader;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +45,66 @@ class AdminController extends Controller
         $user = User::newAccount(trim($request->university_id), $request->name, $request->role);
 
         return response()->json($user, 201);
+    }
+
+    /**
+     * Create student accounts from an Excel or CSV file.
+     *
+     * The first row must have the headings `University ID` and `Name`. This only creates the
+     * accounts; it doesn't put the students in a section. Their first password is their
+     * university ID, and the app asks them to change it. Students who already have an account
+     * are left as they are. Returns how many accounts were created and the rows that were
+     * skipped, and why.
+     */
+    public function importStudents(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:2048',
+        ]);
+
+        $newAccounts = 0;
+        $alreadyExist = 0;
+        $problems = [];
+
+        foreach (SpreadsheetReader::readStudents($request->file('file')) as $rowNumber => $row) {
+            $universityId = $row['university id'];
+            $name = $row['name'];
+            // Not needed, but the lists for `php artisan import:users` have it.
+            $role = strtolower($row['role'] ?? '');
+
+            if ($universityId === '' || $name === '') {
+                $problems[] = "Row $rowNumber: the university ID and the name are both needed.";
+
+                continue;
+            }
+
+            if (mb_strlen($universityId) > 30 || mb_strlen($name) > 255) {
+                $problems[] = "Row $rowNumber: the university ID or the name is too long.";
+
+                continue;
+            }
+
+            $user = User::where('university_id', $universityId)->first();
+
+            if (($user && $user->role !== 'student') || ! in_array($role, ['', 'student'])) {
+                $problems[] = "Row $rowNumber: $universityId is not a student.";
+
+                continue;
+            }
+
+            if ($user) {
+                $alreadyExist++;
+            } else {
+                User::newAccount($universityId, $name, 'student');
+                $newAccounts++;
+            }
+        }
+
+        return [
+            'new_accounts' => $newAccounts,
+            'already_exist' => $alreadyExist,
+            'problems' => $problems,
+        ];
     }
 
     /**

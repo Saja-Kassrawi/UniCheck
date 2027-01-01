@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Notifications\AbsenceWarning;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 // One class group of a course in a semester, taught by one instructor.
 class Section extends Model
@@ -74,10 +76,29 @@ class Section extends Model
     // How many of this section's lectures the student was absent from (excused ones don't count).
     public function absencesOf(User $student): int
     {
-        return AttendanceRecord::where('student_id', $student->id)
-            ->where('status', 'absent')
-            ->whereHas('lectureSession', fn ($lecture) => $lecture->where('section_id', $this->id))
-            ->count();
+        return $this->absences()->where('student_id', $student->id)->count();
+    }
+
+    // The same for the whole class, in one query: [student id => absences].
+    // Students who were never absent are not in it.
+    public function absencesByStudent(): Collection
+    {
+        return $this->absences()
+            ->selectRaw('student_id, count(*) as total')
+            ->groupBy('student_id')
+            ->pluck('total', 'student_id');
+    }
+
+    private function absences(): Builder
+    {
+        return AttendanceRecord::where('status', 'absent')
+            ->whereHas('lectureSession', fn ($lecture) => $lecture->where('section_id', $this->id));
+    }
+
+    // Students may miss `max_absences` lectures; one more and they are barred from the section.
+    public function isBarredAfter(int $absences): bool
+    {
+        return $absences > $this->course->max_absences;
     }
 
     // Call this right after a student is marked absent: it notifies them if they now have

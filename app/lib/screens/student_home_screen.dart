@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../services/location.dart';
 import '../services/push_notifications.dart';
 import '../models/models.dart';
+import '../widgets/barred_label.dart';
 import '../widgets/card_options.dart';
 import 'change_password_screen.dart';
 import 'excuses_screen.dart';
@@ -194,6 +195,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     // Tapping the course also opens the scanner while check-in is open.
                     onTap: section.checkInOpen ? openScanner : null,
                   ),
+                  if (section.barred)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: BarredLabel(),
+                    ),
                   // Under the course name, so the name has the full width.
                   if (section.checkInOpen)
                     Padding(

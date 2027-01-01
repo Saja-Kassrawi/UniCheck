@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 // Reads an Excel (.xlsx, .xls) or .csv file whose first row has the column headings.
@@ -36,5 +37,22 @@ class SpreadsheetReader
         }
 
         return ['headings' => $headings, 'rows' => $rows];
+    }
+
+    // Reads a list of students that an admin uploaded, and returns its rows (see read()).
+    // Stops with a message for the admin if the file doesn't have the needed headings.
+    public static function readStudents(UploadedFile $file): array
+    {
+        // Creating an account takes about a quarter of a second (the password is hashed), so a
+        // long list needs more than PHP's usual 30 seconds.
+        set_time_limit(300);
+
+        $sheet = self::read($file->getRealPath(), $file->getClientOriginalExtension());
+
+        if (! in_array('university id', $sheet['headings']) || ! in_array('name', $sheet['headings'])) {
+            abort(422, 'The first row of the file must have the headings "University ID" and "Name".');
+        }
+
+        return $sheet['rows'];
     }
 }

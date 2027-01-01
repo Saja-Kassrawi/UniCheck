@@ -1,9 +1,12 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../apis/admin_api.dart';
 import '../services/api_service.dart';
+import '../widgets/import_result_dialog.dart';
 
 /// The admin adds a student or an instructor ([role] is "student" or "instructor").
+/// Students can also be added all at once from an Excel file.
 class AddUserScreen extends StatefulWidget {
   final String role;
 
@@ -17,6 +20,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
   final idController = TextEditingController();
   final nameController = TextEditingController();
   bool saving = false;
+  bool importing = false;
   String? error;
 
   @override
@@ -61,6 +65,40 @@ class _AddUserScreenState extends State<AddUserScreen> {
     }
   }
 
+  Future<void> importFromExcel() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['xlsx', 'xls', 'csv'],
+    );
+    if (files.isEmpty || !mounted) return; // the admin cancelled
+
+    setState(() {
+      importing = true;
+      error = null;
+    });
+
+    try {
+      final file = files.first;
+      final result = await AdminApi.importStudents(
+        await file.readAsBytes(),
+        file.name,
+      );
+      if (!mounted) return;
+      showImportResult(context, [
+        '${result.newAccounts} student accounts were created.',
+        if (result.newAccounts > 0)
+          'Their first password is their university ID.',
+        if (result.alreadyExist > 0)
+          '${result.alreadyExist} already had an account.',
+      ], result.problems);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => error = e.message);
+    }
+
+    setState(() => importing = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isStudent = widget.role == 'student';
@@ -102,7 +140,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
           ],
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: saving ? null : save,
+            onPressed: saving || importing ? null : save,
             child: saving
                 ? const SizedBox(
                     width: 20,
@@ -111,6 +149,30 @@ class _AddUserScreenState extends State<AddUserScreen> {
                   )
                 : const Text('Add'),
           ),
+          if (isStudent) ...[
+            const SizedBox(height: 32),
+            Text(
+              'Add many students',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Import an Excel or CSV file. The first row must have the headings '
+              '"University ID" and "Name", then one student per row.',
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: saving || importing ? null : importFromExcel,
+              icon: importing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.upload_file),
+              label: Text(importing ? 'Importing...' : 'Import from Excel'),
+            ),
+          ],
         ],
       ),
     );

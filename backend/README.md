@@ -108,6 +108,9 @@ Only **admins** add students to a section (instructors just see their class list
 `Name`. Students without an account get one. The app shows how many were added and which rows
 were skipped and why.
 
+To create student accounts without putting them in a section, use **Add a student**: type one
+student's ID and name, or tap **Import from Excel** for many at once (the same headings).
+
 To load a whole semester, use the terminal:
 
 ```bash
@@ -126,9 +129,9 @@ student, add an instructor, add a course, add a section, and **All sections** to
 students into one. A new section needs its building and room number; its GPS point is optional
 (the instructor can set it from inside the room later). Admins don't give lectures: only a
 section's own instructor can start one. A section has days (**Sunday, Tuesday, Thursday** or
-**Monday, Wednesday**) and a start and end time; the admin sets them when adding the section,
-and its instructor can change them later (**Options** → **Section time**). Students and
-instructors see them on the course cards.
+**Monday, Wednesday**) and a start and end time; the admin sets them when adding the section.
+Only admins can change them later (`PUT /sections/{section}/schedule`; the app has no screen
+for it yet). Students and instructors see them on the course cards.
 
 ## Section location
 
@@ -195,7 +198,7 @@ All paths start with `/api`. The API docs page shows the full request and respon
 | `GET` | `/auth/me` | Anyone | Current user |
 | `POST` | `/auth/logout` | Anyone | Revoke the current token |
 | `POST` | `/auth/password` | Anyone | Change password (`current_password`, `new_password`, `new_password_confirmation`) |
-| `GET` | `/sections` | Anyone | Home screen: sections I teach / I'm enrolled in (admins: all), with `open_session` while check-in runs; students also get `my_absences` |
+| `GET` | `/sections` | Anyone | Home screen: sections I teach / I'm enrolled in (admins: all), with `open_session` while check-in runs; students also get `my_absences` and `barred` |
 | `GET` | `/sections/{section}` | Anyone in the section | One section |
 | `GET` | `/sections/{section}/excuses` | Anyone in the section | Excuses: students get their own, the instructor gets all |
 | `POST` | `/sections/{section}/excuses` | Student | Send an excuse (`date`, `reason`, `note`, `photo`) |
@@ -206,10 +209,11 @@ All paths start with `/api`. The API docs page shows the full request and respon
 | `PUT` | `/devices/push-token` | Student | Save this phone's Firebase token (`fcm_token`), so it gets push notifications |
 | `DELETE` | `/devices/{device}` | Student | Remove a lost or sold phone (logs it out) |
 | `GET` | `/rooms` | Instructor | Rooms to choose from |
-| `GET` | `/sections/{section}/students` | Instructor | Class list |
-| `PUT` | `/sections/{section}/schedule` | Instructor | Set the section's `days` (`sun_tue_thu` or `mon_wed`), `start_time`, `end_time` ("HH:MM") |
+| `GET` | `/sections/{section}/students` | Instructor | Class list; `barred` marks students past the absence limit |
+| `PUT` | `/sections/{section}/schedule` | Admin | Set the section's `days` (`sun_tue_thu` or `mon_wed`), `start_time`, `end_time` ("HH:MM") |
 | `GET` | `/admin/users?role=` | Admin | List users (e.g. instructors) |
 | `POST` | `/admin/users` | Admin | Add a student or instructor (`university_id`, `name`, `role`); first password = university ID |
+| `POST` | `/admin/students/import` | Admin | Create student accounts from an Excel/CSV `file` (headings `University ID`, `Name`) |
 | `GET` | `/admin/courses` | Admin | List courses |
 | `POST` | `/admin/courses` | Admin | Add a course (`code`, `name`, `max_absences`) |
 | `POST` | `/admin/sections` | Admin | Add a section (`course_id`, `number`, `semester`, `instructor_id`, `days`, `start_time`, `end_time`, `building`, `room_number`, optional `latitude`/`longitude`) |

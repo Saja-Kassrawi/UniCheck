@@ -14,6 +14,7 @@ class Section {
   final double? longitude;
   final int maxAbsences; // absences allowed in this course
   final int myAbsences; // students only: how many lectures they missed (excused ones don't count)
+  final bool barred; // students only: they missed more lectures than allowed
   final String? days; // "sun_tue_thu" or "mon_wed", or null if not set
   final String? startTime; // "HH:MM", e.g. "08:00"
   final String? endTime;
@@ -34,6 +35,7 @@ class Section {
     required this.longitude,
     required this.maxAbsences,
     required this.myAbsences,
+    required this.barred,
     required this.days,
     required this.startTime,
     required this.endTime,
@@ -81,6 +83,7 @@ class Section {
           : (room?['longitude'] as num?)?.toDouble(),
       maxAbsences: json['course']['max_absences'] ?? 0,
       myAbsences: json['my_absences'] ?? 0,
+      barred: json['barred'] ?? false,
       days: json['days'],
       startTime: json['start_time'],
       endTime: json['end_time'],
